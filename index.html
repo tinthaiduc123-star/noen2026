@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cây thông Noel</title>
+<meta name="claude:search" content="Trang Giáng sinh tương tác: cây thông vẽ từng cành lá kim, có tuyết đọng, quả châu và đèn ấm trong đêm tuyết. Chạm để thêm quả châu, nhập tên để viết lời chúc.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:#030616;color:#fff;font-family:"Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:crosshair}
+header{position:relative;text-align:center;padding:18px 12px;pointer-events:none}
+h1{margin:0;font:700 clamp(30px,8vw,68px) Georgia,serif;color:#ffe29a;text-shadow:0 2px 12px #000}
+input{pointer-events:auto;margin-top:12px;padding:9px 14px;width:min(270px,80%);text-align:center;border:1px solid #ffd36b;border-radius:99px;background:#0008;color:#fff;font-size:16px;box-shadow:none}
+.hop{position:fixed;inset:0;z-index:5;background:#020713ee;overflow:auto;text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px}
+.hop[hidden]{display:none}
+.to{font-size:min(70vw,44vh);line-height:1.15}
+.nut{pointer-events:auto;padding:9px 18px;margin:6px;border:1px solid #ffd36b;border-radius:99px;background:#123;color:#fff;font:600 16px system-ui;cursor:pointer}
+textarea{width:min(360px,90%);font:16px system-ui;padding:10px;border-radius:10px}
+li{list-style:none;max-width:420px;margin:10px auto;padding:12px;border:1px solid #ffd36b66;border-radius:10px;overflow-wrap:anywhere;text-align:left}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Cây thông Noel, chạm để treo thêm quả châu"></canvas>
+<header>
+<h1 id="t">Merry Christmas</h1>
+<input id="n" placeholder="Nhập tên người bạn muốn chúc" maxlength="24" aria-label="Tên người nhận">
+<br><button id="b" style="pointer-events:auto;margin-top:10px;padding:9px 18px;border:0;border-radius:99px;background:#b3121f;color:#fff;font:600 16px system-ui;cursor:pointer">Chơi hứng quà</button> <button id="x" class="nut">Xem điều ước</button>
+<p id="d" aria-live="polite" style="margin:8px 0;font-weight:600;text-shadow:0 1px 4px #000"></p>
+</header>
+<div id="noel" class="hop" hidden><svg viewBox="0 0 300 300" style="width:min(85vw,46vh)" role="img" aria-label="Ông già Noel">
+<defs><radialGradient id="da" cx=".45" cy=".4"><stop stop-color="#ffe0c7"/><stop offset="1" stop-color="#eda784"/></radialGradient><linearGradient id="do" x2="1" y2="1"><stop stop-color="#ff4b4b"/><stop offset="1" stop-color="#8e0b18"/></linearGradient><radialGradient id="rau" cx=".5" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9ee"/></radialGradient></defs>
+<circle cx="150" cy="150" r="145" fill="#ffd36b22"/>
+<path d="M45 300Q55 215 150 205Q245 215 255 300Z" fill="url(#do)"/>
+<path d="M78 115Q90 15 180 25Q245 35 258 130Q225 80 215 115Z" fill="url(#do)"/>
+<circle cx="256" cy="138" r="20" fill="url(#rau)"/>
+<ellipse cx="150" cy="145" rx="68" ry="62" fill="url(#da)"/>
+<g fill="url(#rau)"><path d="M82 145Q50 175 80 195Q62 225 100 232Q105 265 135 255Q150 285 168 255Q198 265 200 232Q238 225 220 195Q250 175 218 145Q205 195 150 185Q95 195 82 145Z"/><rect x="72" y="93" width="156" height="30" rx="15"/><path d="M150 173Q120 160 96 188Q125 207 150 184Q175 207 204 188Q180 160 150 173Z"/></g>
+<g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"><path d="M108 133q14-10 28-2M164 131q14-8 28 2"/></g>
+<g fill="#2b1a14"><circle cx="123" cy="145" r="6"/><circle cx="177" cy="145" r="6"/></g><g fill="#fff"><circle cx="125" cy="143" r="2"/><circle cx="179" cy="143" r="2"/></g>
+<g fill="#ff6b6b" opacity=".45"><circle cx="105" cy="165" r="13"/><circle cx="195" cy="165" r="13"/></g>
+<ellipse cx="150" cy="164" rx="16" ry="13" fill="#f08f7a"/><path d="M133 195q17 14 34 0" fill="#8e2b2b"/>
+</svg><h2>Ho ho ho! Con ước gì nào?</h2>
+<textarea id="u" rows="3" maxlength="200" aria-label="Điều ước"></textarea>
+<p>Điều ước sẽ hiện cho mọi người xem được trang này.</p>
+<button id="g" class="nut">Gửi điều ước</button><button id="bq" class="nut">Bỏ qua</button><p id="loi" role="status"></p></div>
+<div id="tuong" class="hop" hidden><h2>Điều ước của mọi người</h2><button id="dong" class="nut">Đóng</button><ul id="ds" style="padding:0"></ul></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const tinh=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,D,nen,den=[],chau=[];
+const tuyet=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),z:Math.random()}));
+function dung(){
+  D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  c.width=W*D;c.height=H*D;
+  nen=document.createElement('canvas');nen.width=c.width;nen.height=c.height;
+  const g=nen.getContext('2d');g.scale(D,D);
+  let hat=7;const R=()=>(hat=hat*16807%2147483647)/2147483647;
+  den=[];chau=[];
+  const cx=W/2,dinh=H*.25,day=H*.85,cao=day-dinh,rong=Math.min(W*.44,cao*.4);
+  let m=g.createLinearGradient(0,0,0,H);m.addColorStop(0,'#070d1c');m.addColorStop(.85,'#2a3d5e');
+  g.fillStyle=m;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff';for(let i=0;i<90;i++){g.globalAlpha=R()*.7;g.fillRect(R()*W,R()*H*.6,1.2,1.2)}
+  g.globalAlpha=1;
+  // Nền tuyết và bóng đổ
+  g.fillStyle='#c3d2e8';g.beginPath();g.moveTo(0,H*.9);g.quadraticCurveTo(W/2,H*.85,W,H*.91);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  g.fillStyle='#0a143055';g.beginPath();g.ellipse(cx,H*.9,rong,H*.018,0,0,7);g.fill();
+  // Thân gỗ có vân
+  const w=Math.max(9,rong*.09);
+  g.fillStyle='#3b2516';g.beginPath();g.moveTo(cx-2,dinh);g.lineTo(cx+2,dinh);g.lineTo(cx+w,H*.9);g.lineTo(cx-w,H*.9);g.fill();
+  g.strokeStyle='#6a4a30';g.lineWidth=1;
+  for(let i=0;i<50;i++){const a=(R()-.5)*w*1.6,y=day-30+R()*(H*.9-day+20);g.beginPath();g.moveTo(cx+a,y);g.lineTo(cx+a+R()*3-1.5,y+10);g.stroke()}
+  // Cành từ dưới lên, cành trên che cành dưới
+  const n=150;
+  for(let i=0;i<n;i++){
+    const h=1-i/n,y0=dinh+h*cao*.96,ben=i%2?1:-1;
+    const huong=i%5==0?R()*.5-.25:ben*(.45+R()*.55);
+    const dai=Math.max(12,rong*h*(.8+R()*.35));
+    const ex=cx+huong*dai,ey=y0+dai*.22+R()*8;
+    const qx=cx+huong*dai*.5,qy=y0-dai*.06;
+    const diem=t=>[(1-t)*(1-t)*cx+2*t*(1-t)*qx+t*t*ex,(1-t)*(1-t)*y0+2*t*(1-t)*qy+t*t*ey];
+    g.strokeStyle='#2b1d10';g.lineWidth=2;g.beginPath();g.moveTo(cx,y0);g.quadraticCurveTo(qx,qy,ex,ey);g.stroke();
+    g.lineWidth=1.1;
+    const soKim=Math.round(dai*1.5);
+    for(let k=0;k<soKim;k++){
+      const t=.08+R()*.92,[px,py]=diem(t),goc=R()*3.6-.25,l=5+R()*9*(1.1-t*.5);
+      const sang=14+R()*16+(1-h)*4;
+      g.strokeStyle=`hsl(${135+R()*25},${30+R()*20}%,${sang}%)`;
+      g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(goc)*l*(ben),py+Math.sin(goc)*l);g.stroke();
+    }
+    g.fillStyle='#e8f1ffcc';
+    for(let k=0;k<dai/9;k++){const [px,py]=diem(.35+R()*.65);g.beginPath();g.ellipse(px,py-2,1+R()*3.5,.8+R()*1.4,0,0,7);g.fill()}
+    if(i%2==0){const [px,py]=diem(.3+R()*.7);den.push({x:px,y:py+3,p:R()*7})}
+    if(i%6==3&&h>.15){const [px,py]=diem(.5+R()*.45);chau.push([px,py+9])}
+  }
+  chau.forEach(([px,py],i)=>treo(g,px,py,i));
+}
+function treo(g,px,py,i){
+  const r=Math.max(5,Math.min(W,H)*.012),mau=['#b3121f','#d9a520','#c9ced6'][i%3];
+  g.strokeStyle='#d9c27a';g.lineWidth=1;g.beginPath();g.moveTo(px,py-r*1.8);g.lineTo(px,py-r);g.stroke();
+  const b=g.createRadialGradient(px-r*.35,py-r*.35,r*.1,px,py,r);b.addColorStop(0,'#fff');b.addColorStop(.25,mau);b.addColorStop(1,'#1d0a06');
+  g.fillStyle=b;g.beginPath();g.arc(px,py,r,0,7);g.fill();
+}
+function sang(px,py,r,a){const q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,`rgba(255,244,210,${a})`);q.addColorStop(.25,`rgba(255,180,70,${a*.45})`);q.addColorStop(1,'rgba(255,150,40,0)');x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)}
+function ve(t){
+  const tt=tinh?0:t;
+  x.setTransform(1,0,0,1,0,0);x.drawImage(nen,0,0);x.setTransform(D,0,0,D,0,0);
+  for(const d of den)sang(d.x,d.y,9,.8+.2*Math.sin(tt*.002+d.p));
+  const sx=W/2,sy=H*.25-8;sang(sx,sy,45,.7);
+  x.fillStyle='#f2cf6b';x.beginPath();
+  for(let i=0;i<10;i++){const r=i%2?6:15,a=i*Math.PI/5-Math.PI/2;x.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}
+  x.fill();
+  x.fillStyle='#fff';
+  for(const s of tuyet){
+    if(!tinh){s.y+=.0004+s.z*.0012;if(s.y>1)s.y=0}
+    x.globalAlpha=.3+s.z*.6;x.beginPath();x.arc(s.x*W+Math.sin(tt*.0008+s.z*30)*10,s.y*H,.6+s.z*2,0,7);x.fill();
+  }
+  x.globalAlpha=1;
+  choi(t);
+  requestAnimationFrame(ve);
+}
+let game=null,truoc=0;
+const $=id=>document.getElementById(id);
+function choi(t){
+  const dt=Math.min((t-truoc)/1000,.05);truoc=t;
+  if(!game||game.dung)return;
+  game.con-=dt;game.cho-=dt;
+  if(game.cho<=0){
+    const k=Math.random(),loai=k<.18?'💣':k<.25?'⭐':k<.55?'🧦':'🎁';
+    game.vat.push({x:30+Math.random()*(W-60),y:-20,v:H*(.22+Math.random()*.2+(30-game.con)*.008),loai});
+    game.cho=.25+game.con*.012;
+  }
+  x.font='36px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
+  for(const v of game.vat){v.y+=v.v*dt;x.fillText(v.loai,v.x,v.y)}
+  game.vat=game.vat.filter(v=>v.y<H+30);
+  $('d').textContent='Điểm: '+game.diem+' | Tất: '+game.tat%3+'/3 | Còn '+Math.max(0,Math.ceil(game.con))+' giây';
+  if(game.con<=0){
+    let cu=0;try{cu=+localStorage.getItem('kyluc')||0}catch(e){}
+    const moi=Math.max(cu,game.diem);try{localStorage.setItem('kyluc',moi)}catch(e){}
+    $('d').textContent='Hết giờ! Bạn được '+game.diem+' điểm, kỷ lục '+moi;
+    $('b').hidden=false;$('n').hidden=false;game=null;
+  }
+}
+dung();requestAnimationFrame(ve);
+addEventListener('resize',dung);
+c.onpointerdown=e=>{
+  if(game){
+    if(game.dung)return;
+    const i=game.vat.findIndex(v=>Math.hypot(v.x-e.clientX,v.y-e.clientY)<34);
+    if(i>=0){const l=game.vat.splice(i,1)[0].loai;game.diem=Math.max(0,game.diem+(l=='💣'?-3:l=='⭐'?5:1));if(l=='🧦'&&++game.tat%3==0){game.dung=true;mo('noel')}}
+    return;
+  }
+  treo(nen.getContext('2d'),e.clientX,e.clientY,Math.random()*3|0);
+};
+$('b').onclick=()=>{game={diem:0,tat:0,dung:false,con:30,cho:0,vat:[]};$('b').hidden=true;$('n').hidden=true};
+document.getElementById('n').oninput=e=>{
+  const v=e.target.value.trim();
+  document.getElementById('t').textContent=v?'Noel vui vẻ, '+v+'!':'Merry Christmas';
+};
+
+let db=null,ds=[],san=false;
+const mo=id=>$(id).hidden=false;
+function hien(){
+  const u=$('ds');u.textContent='';
+  const them=t=>{const li=document.createElement('li');li.textContent=t;u.append(li)};
+  if(!db)them(san?'Chưa kết nối được tường điều ước. Hãy đăng nhập và mở trang trên claude.ai.':'Đang kết nối…');
+  else if(!ds.length)them('Chưa có điều ước nào.');
+  else ds.forEach(w=>them((w.ten||'Ẩn danh')+': '+w.loi));
+}
+(async()=>{
+  try{db=window.claude?await claude.use('db'):null}catch(e){}
+  san=true;hien();
+  if(db)db.collection('wishes').orderBy('luc','desc').limit(200).onSnapshot(q=>{ds=q.docs.map(d=>d.data());hien()},()=>{db=null;hien()});
+})();
+const tiep=()=>{$('noel').hidden=true;$('loi').textContent='';if(game)game.dung=false};
+$('bq').onclick=tiep;
+$('g').onclick=async()=>{
+  const loi=$('u').value.trim();
+  if(!loi){$('loi').textContent='Hãy viết điều ước trước đã.';return}
+  if(!db){$('loi').textContent='Chưa kết nối được, thử lại sau giây lát.';return}
+  $('g').disabled=true;
+  try{
+    await db.doc('wishes/w'+Date.now()+Math.random().toString(36).slice(2,7)).set({ten:$('n').value.trim(),loi,luc:Date.now()});
+    $('u').value='';tiep();
+  }catch(e){$('loi').textContent='Không gửi được. Bạn có thể chưa có quyền ghi trên trang này.'}
+  $('g').disabled=false;
+};
+$('x').onclick=()=>{hien();mo('tuong');if(game)game.dung=true};
+$('dong').onclick=()=>{$('tuong').hidden=true;if(game&&$('noel').hidden)game.dung=false};
+</script>
+</body>
+</html>
