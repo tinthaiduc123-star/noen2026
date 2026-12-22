@@ -163,14 +163,37 @@ const mo=id=>$(id).hidden=false;
 function hien(){
   const u=$('ds');u.textContent='';
   const them=t=>{const li=document.createElement('li');li.textContent=t;u.append(li)};
-  if(!db)them(san?'Chưa kết nối được tường điều ước. Hãy đăng nhập và mở trang trên claude.ai.':'Đang kết nối…');
+  if(!db)them(san?'Chưa kết nối được tường điều ước. Thử tải lại trang nhé.':'Đang kết nối…');
   else if(!ds.length)them('Chưa có điều ước nào.');
   else ds.forEach(w=>them((w.ten||'Ẩn danh')+': '+w.loi));
 }
+// ===== DÁN firebaseConfig CỦA BẠN VÀO ĐÂY =====
+const cfg={
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  appId: ""
+};
 (async()=>{
-  try{db=window.claude?await claude.use('db'):null}catch(e){}
+  if(!cfg.apiKey){ // chưa có Firebase: lưu trên máy này
+    const doc=()=>{try{return JSON.parse(localStorage.getItem('dieuuoc'))||[]}catch(e){return []}};
+    ds=doc();
+    db={them:async w=>{const moi=[w,...doc()].slice(0,200);localStorage.setItem('dieuuoc',JSON.stringify(moi));ds=moi;hien()}};
+    $('u').nextElementSibling.textContent='Điều ước được lưu trên máy này.';
+    document.querySelector('#tuong h2').textContent='Điều ước đã lưu trên máy này';
+    san=true;hien();return;
+  }
+  try{
+    const V='https://www.gstatic.com/firebasejs/10.12.2/';
+    const {initializeApp}=await import(V+'firebase-app.js');
+    const F=await import(V+'firebase-firestore.js');
+    const col=F.collection(F.getFirestore(initializeApp(cfg)),'wishes');
+    db={them:w=>F.addDoc(col,w)};
+    F.onSnapshot(F.query(col,F.orderBy('luc','desc'),F.limit(200)),
+      q=>{ds=q.docs.map(d=>d.data());hien()},
+      ()=>{db=null;hien()});
+  }catch(e){console.error(e)}
   san=true;hien();
-  if(db)db.collection('wishes').orderBy('luc','desc').limit(200).onSnapshot(q=>{ds=q.docs.map(d=>d.data());hien()},()=>{db=null;hien()});
 })();
 const tiep=()=>{$('noel').hidden=true;$('loi').textContent='';if(game)game.dung=false};
 $('bq').onclick=tiep;
@@ -180,9 +203,9 @@ $('g').onclick=async()=>{
   if(!db){$('loi').textContent='Chưa kết nối được, thử lại sau giây lát.';return}
   $('g').disabled=true;
   try{
-    await db.doc('wishes/w'+Date.now()+Math.random().toString(36).slice(2,7)).set({ten:$('n').value.trim(),loi,luc:Date.now()});
+    await db.them({ten:$('n').value.trim(),loi,luc:Date.now()});
     $('u').value='';tiep();
-  }catch(e){$('loi').textContent='Không gửi được. Bạn có thể chưa có quyền ghi trên trang này.'}
+  }catch(e){$('loi').textContent='Không gửi được. Hãy thử lại.'}
   $('g').disabled=false;
 };
 $('x').onclick=()=>{hien();mo('tuong');if(game)game.dung=true};
